@@ -1,5 +1,7 @@
 import hashlib
 import io
+import json
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -155,6 +157,84 @@ class TestArchiveEngine(unittest.TestCase):
 
             with self.assertRaises(AssertionError):
                 verify_up_param(backup, bad, replaced_names={"logo.jpg"})
+
+
+class TestCliEndToEnd(unittest.TestCase):
+    def test_cli_inspect_build_and_verify_on_s10_fixture(self):
+        runner = REPO_ROOT / "up_param_customizer.py"
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            backup = td_p / "s10_backup.img"
+            custom = td_p / "s10_custom.img"
+            preview = td_p / "s10_preview.jpg"
+            logo_p = td_p / "badge.jpg"
+            _make_synthetic_circular_badge(logo_p)
+            make_synthetic_up_param(
+                backup,
+                {
+                    "logo.jpg": (1440, 3040, 2, (0, 0, 0)),
+                    "svb_orange.jpg": (1080, 2280, 2, (15, 10, 0)),
+                    "booting_warning.jpg": (1080, 520, 2, (40, 0, 0)),
+                    "download.jpg": (1080, 1020, 2, (0, 100, 120)),
+                },
+                partition_size=4 * 1024 * 1024,
+            )
+
+            res_inspect = subprocess.run(
+                [sys.executable, str(runner), "inspect", str(backup), "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_inspect.returncode, 0, res_inspect.stderr)
+            data = json.loads(res_inspect.stdout)
+            self.assertEqual(data["partition_size"], 4 * 1024 * 1024)
+            self.assertEqual(data["member_count"], 4)
+
+            res_build = subprocess.run(
+                [
+                    sys.executable,
+                    str(runner),
+                    "build",
+                    "--backup",
+                    str(backup),
+                    "--output",
+                    str(custom),
+                    "--logo",
+                    str(logo_p),
+                    "--name",
+                    "Afnan Jamber",
+                    "--accent-left",
+                    "#449FCC",
+                    "--accent-right",
+                    "#E53E49",
+                    "--preview",
+                    str(preview),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_build.returncode, 0, res_build.stderr)
+            self.assertTrue(custom.exists())
+            self.assertTrue(preview.exists())
+
+            res_verify = subprocess.run(
+                [
+                    sys.executable,
+                    str(runner),
+                    "verify",
+                    "--backup",
+                    str(backup),
+                    "--custom",
+                    str(custom),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res_verify.returncode, 0, res_verify.stderr)
+            self.assertIn("VERIFICATION PASSED", res_verify.stdout)
 
 
 if __name__ == "__main__":
