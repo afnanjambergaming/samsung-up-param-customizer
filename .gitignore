@@ -1,0 +1,30 @@
+# Partition dumps & raw binary backups (NEVER commit device partitions)
+*.img
+*.bin
+*.tar
+*.tar.md5
+*.lz4
+
+# User personal logos & build outputs
+my_logo.*
+out/
+backups/
+preview*.jpg
+preview*.png
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.superpowers/

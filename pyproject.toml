@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "samsung-up-param-customizer"
+version = "1.0.0"
+description = "Device-agnostic Samsung Exynos up_param boot splash customizer and bootloader-safety verifier (Galaxy S10, S20, S21, Note 10/20, etc.)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Afnan Jamber" }]
+dependencies = ["Pillow>=10.0.0"]
+
+[project.scripts]
+up-param-customizer = "up_param_customizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
