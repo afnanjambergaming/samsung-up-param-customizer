@@ -14,8 +14,8 @@ DEFAULT_ACCENT_RIGHT = (229, 62, 73)
 
 
 def _has_real_transparency(im: Image.Image) -> bool:
-    """Return True if image has an alpha channel with genuinely transparent pixels."""
-    if im.mode not in ("RGBA", "LA", "PA"):
+    """Return True if image has alpha or palette tRNS transparency with genuinely transparent pixels."""
+    if im.mode not in ("RGBA", "LA", "PA") and "transparency" not in im.info:
         return False
     alpha = im.convert("RGBA").getchannel("A")
     lo, _ = alpha.getextrema()

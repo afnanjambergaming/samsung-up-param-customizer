@@ -70,6 +70,8 @@ def parse_jpeg_sof(raw: bytes) -> JpegInfo:
             height = (raw[i + 3] << 8) | raw[i + 4]
             width = (raw[i + 5] << 8) | raw[i + 6]
             n_comp = raw[i + 7]
+            if seg_len < 8 + 3 * n_comp:
+                raise ValueError("Malformed SOF component table")
             comps: List[Tuple[int, int, int]] = []
             for c in range(n_comp):
                 cid = raw[i + 8 + 3 * c]

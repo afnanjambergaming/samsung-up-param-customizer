@@ -236,6 +236,22 @@ class TestCliEndToEnd(unittest.TestCase):
             self.assertEqual(res_verify.returncode, 0, res_verify.stderr)
             self.assertIn("VERIFICATION PASSED", res_verify.stdout)
 
+    def test_magisk_scripts_enforce_quoting_toybox_compat_and_block_guards(self):
+        backup_sh = (REPO_ROOT / "scripts" / "backup_up_param.sh").read_text(encoding="utf-8")
+        flash_sh = (REPO_ROOT / "scripts" / "flash_up_param.sh").read_text(encoding="utf-8")
+
+        for name, text in [("backup_up_param.sh", backup_sh), ("flash_up_param.sh", flash_sh)]:
+            self.assertNotIn("status=none", text, f"{name}: toybox <0.8.4 on Android 9/10 S10 rejects status=none")
+            self.assertIn("sq()", text, f"{name}: missing single-quote escaping helper sq()")
+            for line in text.splitlines():
+                if "su -c" in line:
+                    self.assertNotIn("'$", line, f"{name}: raw single-quoted variable inside su -c: {line}")
+            self.assertIn("[ -b ", text, f"{name}: missing block-device [ -b ] check")
+            self.assertIn("[0-9a-fA-F]{64}", text, f"{name}: missing 64-hex SHA-256 validation")
+
+        self.assertIn("|| true", backup_sh, "backup_up_param.sh must tolerate chown failure on /sdcard FUSE")
+        self.assertIn("^[1-9][0-9]*$", flash_sh, "flash_up_param.sh must assert positive integer byte sizes")
+
 
 if __name__ == "__main__":
     unittest.main()

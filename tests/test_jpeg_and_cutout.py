@@ -75,6 +75,12 @@ class TestJpegModule(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_jpeg_sof(b"not a jpeg")
 
+    def test_parse_jpeg_sof_rejects_truncated_component_table(self):
+        # SOI + SOF0 with seg_len=8 declaring n_comp=3 (requires 8 + 9 = 17 bytes)
+        malformed = b"\xff\xd8\xff\xc0\x00\x08\x08\x00\x10\x00\x10\x03"
+        with self.assertRaises(ValueError):
+            parse_jpeg_sof(malformed)
+
 
 class TestCutoutModule(unittest.TestCase):
     def test_auto_preserves_transparent_png_alpha(self):
@@ -86,6 +92,24 @@ class TestCutoutModule(unittest.TestCase):
             self.assertEqual(out.mode, "RGBA")
             self.assertEqual(out.getpixel((0, 0))[3], 0)
             self.assertGreater(out.getpixel((150, 150))[3], 240)
+
+    def test_auto_preserves_indexed_palette_png_transparency(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "palette_logo.png"
+            # Indexed mode='P' PNG with tRNS transparency index 0 and rectangular non-circular shape
+            pal = Image.new("P", (200, 200), 0)
+            pal.putpalette([255, 255, 255, 30, 140, 220] + [0, 0, 0] * 254)
+            d = ImageDraw.Draw(pal)
+            d.rectangle([20, 20, 180, 180], fill=1)
+            pal.save(p, format="PNG", transparency=0)
+            with Image.open(p) as check_im:
+                self.assertEqual(check_im.mode, "P")
+
+            out = prepare_logo(p, target_size=200, cutout="auto")
+            self.assertEqual(out.mode, "RGBA")
+            # Corner of cropped rectangle (10, 10) must stay opaque — NOT circular-masked away!
+            self.assertEqual(out.getpixel((10, 10))[3], 255)
+            self.assertEqual(out.getpixel((100, 100))[3], 255)
 
     def test_circle_cutout_eliminates_white_fringe_and_keeps_uniform_rim(self):
         with tempfile.TemporaryDirectory() as td:
